@@ -1,0 +1,125 @@
+<html>
+    <meta http-equiv="refresh">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <head>
+        <title>Pokedex</title>
+        <style>
+            table {width:400px; height:300px; border: 2px solid black;}
+            td {height: 100px}
+            th {height: 50px}
+            img {margin-left: 50px; position: relative;}
+        </style>
+        <script>
+            window.onload = function() {
+                //Get the Pokedex list
+                // pokedex/1 for the entire dex
+                // pokedex/2 for the original 151 dex
+                var pokedex = "https://pokeapi.co/api/v2/pokedex/1/";
+                var apiReq = new XMLHttpRequest();
+                apiReq.open("GET", pokedex, true);
+
+                apiReq.onreadystatechange = function() {
+                    if (apiReq.readyState == 4 && apiReq.status == 200) {
+                        //Load up the dropdown menu with the Pokemon names
+                        jsonData = JSON.parse(this.responseText);
+                        pokeNames = "";
+                        for (i = 0; i < jsonData['pokemon_entries'].length; i++) {
+                            pokeNames += "<option value='" + jsonData['pokemon_entries'][i].entry_number + "'>"
+                                            + jsonData['pokemon_entries'][i].pokemon_species.name + "</option>";
+                        }
+                        document.getElementById("pokeNames").innerHTML = pokeNames;
+                    }
+                }
+
+                apiReq.send();
+            };
+
+            function getPokeInfo() {
+                //Get the selected value from the dropdown menu
+                pokeId = document.getElementById("pokeNames").value;
+                
+                //Use the pokeId to do an API get request
+                var pokeInfo = "https://pokeapi.co/api/v2/pokemon/" + pokeId;
+                var apiReq = new XMLHttpRequest();
+                apiReq.open("GET", pokeInfo, true);
+
+                apiReq.onreadystatechange = function() {
+                    if (apiReq.readyState == 4 && apiReq.status == 200) {
+                        //Get the Pokedex information
+                        jsonData = JSON.parse(this.responseText);
+
+                        //Display the number and name
+                        pokeName = jsonData['forms'][0]['name'];
+                        document.getElementById("namePlate").innerHTML = "<h1>" + pokeId + ") " + pokeName + "</h1>"
+
+                        //Get a sprite of it
+                        sprite = jsonData['sprites']['front_default'];
+                        document.getElementById('sprite').innerHTML = "<img src='" + sprite + "'>";
+
+                        //Get the typing
+                        types = jsonData['types'];
+                        typeStr = [];
+                        pokeInfoStr = "";
+                        //For each type, add it to the type string
+                        for (i = 0; i < types.length; i++) {
+                            typeStr.push(types[i]['type']['name']);
+                        }
+
+                        //Add the types to the pokeInfo
+                        pokeInfoStr = "Type: " + typeStr.join(" / ") + "</br>";
+
+                        //Get the abilities
+                        abilities = jsonData['abilities'];
+                        abilityStr = [];
+                        //For each ability, add it to the ability string
+                        for (i = 0; i < abilities.length; i++) {
+                            abilityStr.push(abilities[i]['ability']['name']);
+                        }
+
+                        //Add the abilities to the pokeInfo
+                        pokeInfoStr += "Abilities: </br>" + abilityStr.join("</br>");
+                        document.getElementById("typeAbility").innerHTML = pokeInfoStr;
+
+                        pokeInfoStr = "";
+                        //Add the Pokemon stats
+                        stats = jsonData['stats'];
+                        for (i = 0; i < stats.length; i++) {
+                            statInfo = stats[i]['stat']['name'] + ": " + stats[i]['base_stat'] + "</br>";
+                            pokeInfoStr += statInfo;
+                        }
+
+                        //After all stats have been processed, add it to the div
+                        document.getElementById("pokeInfo").innerHTML = pokeInfoStr;
+                    }
+                }
+
+                apiReq.send();
+            }
+        </script>
+    </head>
+    <body>
+        <label>Pokemon</label>
+        <select id="pokeNames"></select>
+        <button name="select" onclick="getPokeInfo()">View Entry</button>
+        <table>
+            <tr>
+                <th style="width:100%" colspan="2">
+                    <div id="namePlate"></div>
+                </th>
+            </tr>
+            <tr>
+                <td style="width:50%; position:relative">
+                    <div id="sprite"></div>
+                </td>
+                <td style="width:50%; vertical-align: top;">
+                    <div id="typeAbility"></div>
+                </td>
+            </tr>
+            <tr>
+                <td style="width:100%" colspan="2">
+                    <div id="pokeInfo"></div>
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>
